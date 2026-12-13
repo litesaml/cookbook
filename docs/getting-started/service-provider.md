@@ -77,24 +77,41 @@ $response = $spWrapper->sendAuthnRequest($idp);
 // Send the PSR-7 response to the browser using your framework's response emitter
 ```
 
-An optional `RelayState` context can be passed to carry state across the redirect (e.g. the original URL the user was trying to reach).
+Give the request an ID you keep in the user session, to check that the response answers it. An optional `RelayState` context carries state across the redirect (e.g. the original URL the user was trying to reach).
 
 ```php
 use Litesaml\Models\Messages\Context\ContextList;
 use Litesaml\Models\Messages\Context\RelayState;
+use Litesaml\Models\Messages\Context\RequestId;
+
+$requestId = RequestId::generate();
+$session->set('saml_request_id', $requestId->value);
 
 $response = $spWrapper->sendAuthnRequest($idp, new ContextList(
+    $requestId,
     new RelayState('/dashboard'),
 ));
 ```
 
 ## 5. Handle the authentication response
 
-When the IdP redirects the user back to your ACS endpoint, call `handleAuthnResponse()`:
+When the IdP redirects the user back to your ACS endpoint, call `handleAuthnResponse()` with a `Validate` context holding the IdP descriptor, and the ID of your request:
 
 ```php
+use Litesaml\Exceptions\SamlException;
+use Litesaml\Models\Messages\Context\ContextList;
+use Litesaml\Models\Messages\Context\InResponseTo;
+use Litesaml\Models\Messages\Context\Validate;
+
 // $request is the PSR-7 ServerRequestInterface at your ACS endpoint
-$authnResponse = $spWrapper->handleAuthnResponse($request);
+try {
+    $authnResponse = $spWrapper->handleAuthnResponse($request, new ContextList(
+        new Validate($idp),
+        new InResponseTo($session->get('saml_request_id')),
+    ));
+} catch (SamlException $e) {
+    // Invalid response: reject the login
+}
 
 if ($authnResponse->isSuccess()) {
     $nameId = $authnResponse->nameId?->value;
@@ -104,15 +121,4 @@ if ($authnResponse->isSuccess()) {
 }
 ```
 
-To also validate the IdP's signature on the response, pass a `Validate` context with the IdP descriptor:
-
-```php
-use Litesaml\Models\Messages\Context\ContextList;
-use Litesaml\Models\Messages\Context\Validate;
-
-$authnResponse = $spWrapper->handleAuthnResponse($request, new ContextList(
-    new Validate($idp),
-));
-```
-
-This throws a `SamlException` if the signature is absent or invalid.
+`Validate` is required: the response is only returned once its signature, issuer, destination, audience and validity times have been checked. Add a `ReplayStore` context to also reject replayed assertions. See [Authentication response](../authentication/authn-response#what-is-checked).

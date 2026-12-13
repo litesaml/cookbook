@@ -3,7 +3,7 @@ title: Encrypt assertion
 sidebar_position: 4
 ---
 
-The IdP can encrypt individual attributes so that only the intended SP can decrypt them. This is done at the attribute level: mark an `Attribute` as `encrypted: true` when calling `sendAuthnResponse()`.
+The IdP can encrypt the assertion so that only the intended SP can read it. Mark an `Attribute` as `encrypted: true` when calling `sendAuthnResponse()`: since 6.0, the whole assertion, with all its attributes and the subject, is then encrypted.
 
 ## IdP: send encrypted attributes
 
@@ -12,13 +12,13 @@ use Litesaml\Models\Messages\Context\Attribute;
 use Litesaml\Models\Messages\Context\ContextList;
 
 $response = $idpWrapper->sendAuthnResponse($sp, new ContextList(
-    new Attribute('email',       ['user@example.com']),               // Sent in plaintext
+    new Attribute('email',       ['user@example.com']),               // Encrypted too: in the same assertion
     new Attribute('ssn',         ['123-45-6789'], encrypted: true),   // Encrypted
     new Attribute('accessToken', ['tok_abc123'],  encrypted: true),   // Encrypted
 ));
 ```
 
-Encrypted attributes are bundled into a separate `EncryptedAssertion` element in the SAML response. The IdP encrypts the assertion body with AES-128-CBC and wraps the session key with the SP's public encryption key using RSA-OAEP (`http://www.w3.org/2001/04/xmlenc#rsa-oaep-mgf1p`).
+The response contains a single `EncryptedAssertion` element. Up to 5.x, plaintext and encrypted attributes were split into two assertions. The IdP encrypts the assertion body with AES-128-CBC and wraps the session key with the SP's public encryption key using RSA-OAEP (`http://www.w3.org/2001/04/xmlenc#rsa-oaep-mgf1p`).
 
 Since litesaml/saml `5.0` the key transport algorithm is RSA-OAEP. Earlier versions used RSA-1.5, which the decrypting side now refuses by default — see [Upgrading to 5.0 from 4.x](../getting-started/upgrade-guide/5.0-from-4.x).
 

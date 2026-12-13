@@ -24,6 +24,40 @@ The response uses the SP's ACS binding (HTTP-POST). The IdP's assertion is signe
 
 To send encrypted attributes (so only the SP with the matching private key can read them), see [Encrypt assertion](../security/encrypt-assertion).
 
+### Answering a request
+
+Pass the ID of the `AuthnRequest` you answer, read from `handleAuthnRequest()`, so the SP can match the response to its request:
+
+```php
+use Litesaml\Models\Messages\Context\InResponseTo;
+
+$authnRequest = $idpWrapper->handleAuthnRequest($request);
+
+$response = $idpWrapper->sendAuthnResponse($sp, new ContextList(
+    new InResponseTo($authnRequest->id),
+    new Attribute('email', ['user@example.com']),
+));
+```
+
+### What the assertion contains
+
+Since 6.0, the assertion is bound to the SP and limited in time, so that SPs can validate it:
+
+- `Conditions`: `NotBefore`, `NotOnOrAfter`, and an `AudienceRestriction` with the SP entity ID;
+- a bearer `SubjectConfirmationData`: `Recipient` (the SP ACS URL), `NotOnOrAfter`, and `InResponseTo` when given;
+- an `AuthnStatement`: `AuthnInstant` and `SessionIndex` (from a `SessionIndex` context, or generated).
+
+Assertions are valid for 300 seconds. Change it with an `AssertionLifetime` context:
+
+```php
+use Litesaml\Models\Messages\Context\AssertionLifetime;
+
+$response = $idpWrapper->sendAuthnResponse($sp, new ContextList(
+    new AssertionLifetime(120),
+    new Attribute('email', ['user@example.com']),
+));
+```
+
 ### Setting the NameID
 
 Add a `NameId` context to populate the assertion's `Subject`/`NameID` — useful to honor a format the SP requested via `NameIDPolicy` (see [Authentication request](./authn-request)):
@@ -39,12 +73,21 @@ $response = $idpWrapper->sendAuthnResponse($sp, new ContextList(
 
 ## SP: receive an AuthnResponse
 
-At your ACS endpoint, call `handleAuthnResponse()` to decode and deserialize the response:
+At your ACS endpoint, call `handleAuthnResponse()` with a `Validate` context holding the IdP descriptor. The context is required: the response is only returned once it has passed every check (see [What is checked](#what-is-checked)).
 
 ```php
+use Litesaml\Models\Messages\Context\ContextList;
+use Litesaml\Models\Messages\Context\InResponseTo;
+use Litesaml\Models\Messages\Context\Validate;
+
 // $request is the PSR-7 ServerRequestInterface at your ACS endpoint
-$authnResponse = $spWrapper->handleAuthnResponse($request);
+$authnResponse = $spWrapper->handleAuthnResponse($request, new ContextList(
+    new Validate($idp),                                  // $idp->signing must hold the IdP certificate
+    new InResponseTo($session->get('saml_request_id')),  // the RequestId of your AuthnRequest
+));
 ```
+
+Keep the ID of the request when you send it, see [Authentication request](./authn-request#matching-the-response-to-the-request). Leave `InResponseTo` out only on an endpoint that must accept unsolicited (IdP-initiated) responses.
 
 ### Checking the status
 
@@ -93,25 +136,46 @@ The `AuthnResponse` object properties:
 | `attributes` | `Attribute[]` | User attributes |
 | `relayState` | `?string` | RelayState forwarded from the request |
 
-### Validating the IdP's signature
+### What is checked
 
-Pass a `Validate` context with the `$idp` descriptor to verify the response signature:
+`handleAuthnResponse()` throws a `SamlException` when any check fails:
+
+| Check | Rejected when |
+|---|---|
+| Signature | Neither the Response nor every assertion carries a valid signature from the `Validate` issuer. Responses where only the assertions are signed are accepted |
+| Issuer | The Response or an assertion `Issuer` is not the `Validate` entity ID |
+| Destination | The Response `Destination` is not your ACS URL |
+| InResponseTo | An `InResponseTo` context is given and the response answers another request, or no request |
+| Subject confirmation | No bearer `SubjectConfirmationData` has your ACS URL as `Recipient` and a `NotOnOrAfter` in the future |
+| Conditions | No `Conditions`, outside `NotBefore`/`NotOnOrAfter`, no `AudienceRestriction`, or no audience with your entity ID |
+| Replay | A `ReplayStore` context is given and the assertion ID was already used |
 
 ```php
 use Litesaml\Exceptions\SamlException;
-use Litesaml\Models\Messages\Context\ContextList;
-use Litesaml\Models\Messages\Context\Validate;
 
 try {
-    $authnResponse = $spWrapper->handleAuthnResponse($request, new ContextList(
-        new Validate($idp),
-    ));
+    $authnResponse = $spWrapper->handleAuthnResponse($request, new ContextList(new Validate($idp)));
 } catch (SamlException $e) {
-    // Signature is missing or invalid
+    // Reject the login
 }
 ```
 
-This requires `$idp->signing` to be configured with the IdP's public certificate.
+Times are compared with a 120-second tolerance. Change it with `new ClockSkew($seconds)` (`Litesaml\Models\Messages\Context\ClockSkew`).
+
+An unsuccessful response (for example `Status::REQUESTER`) without assertions is returned with its status, so you can show the IdP error. Always check `isSuccess()` before logging the user in.
+
+### Rejecting replayed assertions
+
+Pass a `ReplayStore` with any `LightSaml\Store\Id\IdStoreInterface` implementation. Use a store shared by all your servers, which keeps entries until the assertions expire (a cache or a database table):
+
+```php
+use Litesaml\Models\Messages\Context\ReplayStore;
+
+$authnResponse = $spWrapper->handleAuthnResponse($request, new ContextList(
+    new Validate($idp),
+    new ReplayStore($idStore),
+));
+```
 
 ### Encrypted assertions
 

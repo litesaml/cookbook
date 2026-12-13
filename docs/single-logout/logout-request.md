@@ -43,24 +43,31 @@ Optional contexts:
 
 ```php
 use Litesaml\Models\Messages\Context\RelayState;
+use Litesaml\Models\Messages\Context\RequestId;
 use Litesaml\Models\Messages\Context\SessionIndex;
+
+$requestId = RequestId::generate();   // Keep $requestId->value to check the LogoutResponse
 
 $response = $spWrapper->sendLogoutRequest($idp, new ContextList(
     new NameId($nameIdValue),
     new RelayState('/logged-out'),     // Opaque state string
     new SessionIndex($sessionIndex),   // The session index from the original AuthnResponse
+    $requestId,
 ));
 ```
 
 ## Receive a logout request
 
-At your SLO endpoint, call `handleLogoutRequest()` to decode and deserialize the incoming request:
+At your SLO endpoint, call `handleLogoutRequest()` with a `Validate` context holding the sender's descriptor. The context is required since 6.0: an unsigned request could log any user out.
 
 ```php
+use Litesaml\Models\Messages\Context\ContextList;
+use Litesaml\Models\Messages\Context\Validate;
+
 // $request is the PSR-7 ServerRequestInterface at your SLO endpoint
-$logoutRequest = $spWrapper->handleLogoutRequest($request);
+$logoutRequest = $spWrapper->handleLogoutRequest($request, new ContextList(new Validate($idp)));
 // or
-$logoutRequest = $idpWrapper->handleLogoutRequest($request);
+$logoutRequest = $idpWrapper->handleLogoutRequest($request, new ContextList(new Validate($sp)));
 
 $nameId       = $logoutRequest->nameId?->value;
 $sessionIndex = $logoutRequest->sessionIndex;
@@ -79,7 +86,9 @@ The returned `LogoutRequest` object:
 | `sessionIndex` | `?string` | Session index to terminate |
 | `relayState` | `?string` | Opaque state string |
 
-### Validating the signature
+### Validation
+
+The signature is mandatory. The request `Issuer` must be the `Validate` entity ID, its `Destination` your SLO URL, and its `NotOnOrAfter`, when present, in the future.
 
 ```php
 use Litesaml\Exceptions\SamlException;
