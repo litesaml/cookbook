@@ -48,7 +48,7 @@ const config = {
         title: 'Home',
         items: [
           {
-            href: 'https://github.com/litesaml/docs',
+            href: 'https://github.com/litesaml/saml',
             label: 'GitHub',
             position: 'right',
           },
