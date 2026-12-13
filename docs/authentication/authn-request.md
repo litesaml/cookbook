@@ -30,6 +30,20 @@ The returned `$response` is a PSR-7 response. Emit it using your framework's res
 - **HTTP-Redirect binding**: the response is a `302` redirect with the encoded `SAMLRequest` in the query string.
 - **HTTP-POST binding**: the response contains an HTML form that auto-submits to the IdP's SSO endpoint.
 
+### Matching the response to the request
+
+Give the request an ID you keep, for example in the user session, and pass it back as `InResponseTo` when [handling the response](./authn-response#sp-receive-an-authnresponse):
+
+```php
+use Litesaml\Models\Messages\Context\ContextList;
+use Litesaml\Models\Messages\Context\RequestId;
+
+$requestId = RequestId::generate();
+$session->set('saml_request_id', $requestId->value);
+
+$response = $spWrapper->sendAuthnRequest($idp, new ContextList($requestId));
+```
+
 ### Requesting a NameID Format
 
 Pass a `NameIdPolicyFormat` context to ask the IdP for a specific identifier format. The IdP reads it back from `AuthnRequest::$nameIdPolicyFormat` in `handleAuthnRequest()`.
@@ -52,7 +66,7 @@ At your SSO endpoint, call `handleAuthnRequest()` to decode and deserialize the 
 $authnRequest = $idpWrapper->handleAuthnRequest($request);
 
 $spEntityId         = $authnRequest->issuer;             // The SP's entity ID
-$requestId          = $authnRequest->id;                 // Unique request ID (store it to match the response)
+$requestId          = $authnRequest->id;                 // Pass it as InResponseTo to sendAuthnResponse()
 $relayState         = $authnRequest->relayState;
 $nameIdPolicyFormat = $authnRequest->nameIdPolicyFormat;  // Format requested by the SP, if any
 ```
@@ -84,4 +98,6 @@ try {
 }
 ```
 
-This requires `$sp->signing` to be configured with the SP's public certificate.
+This requires `$sp->signing` to be configured with the SP's public certificate. With `Validate`, the request `Issuer` must also be the SP entity ID, and its `Destination` your SSO URL.
+
+`Validate` is optional here, as many SPs do not sign their requests: the response is always sent to the ACS of the `Sp` descriptor you pass to `sendAuthnResponse()`, never to a URL taken from the request.

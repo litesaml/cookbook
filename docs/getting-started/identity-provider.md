@@ -73,7 +73,7 @@ When a Service Provider sends an `AuthnRequest` to your SSO endpoint, call `hand
 $authnRequest = $idpWrapper->handleAuthnRequest($request);
 
 $spEntityId  = $authnRequest->issuer;
-$requestId   = $authnRequest->id;
+$requestId   = $authnRequest->id;   // Pass it as InResponseTo when you answer
 $relayState  = $authnRequest->relayState;
 ```
 
@@ -96,7 +96,10 @@ After authenticating the user, call `sendAuthnResponse()` with the SP descriptor
 use Litesaml\Models\Messages\Context\Attribute;
 use Litesaml\Models\Messages\Context\ContextList;
 
+use Litesaml\Models\Messages\Context\InResponseTo;
+
 $response = $idpWrapper->sendAuthnResponse($sp, new ContextList(
+    new InResponseTo($authnRequest->id),
     new Attribute('email',       ['user@example.com']),
     new Attribute('displayName', ['Jane Doe']),
     new Attribute('role',        ['admin', 'editor']),
@@ -104,6 +107,8 @@ $response = $idpWrapper->sendAuthnResponse($sp, new ContextList(
 
 // Emit the PSR-7 response — it auto-submits a POST form to the SP's ACS
 ```
+
+The assertion is bound to this SP (`AudienceRestriction`, `Recipient`) and valid for 300 seconds. See [Authentication response](../authentication/authn-response#what-the-assertion-contains).
 
 The response is always sent to the SP's ACS endpoint using the HTTP-POST binding. The IdP's assertion is signed automatically if `$idp->signing` is configured with a `PrivateKey`.
 

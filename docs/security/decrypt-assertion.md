@@ -31,7 +31,7 @@ $sp = new Sp(
 No extra code is needed. Call `handleAuthnResponse()` as usual:
 
 ```php
-$authnResponse = $spWrapper->handleAuthnResponse($request);
+$authnResponse = $spWrapper->handleAuthnResponse($request, new ContextList(new Validate($idp)));
 
 foreach ($authnResponse->attributes as $attribute) {
     echo $attribute->name;
@@ -40,7 +40,9 @@ foreach ($authnResponse->attributes as $attribute) {
 }
 ```
 
-Encrypted attributes are decrypted transparently and merged into `$authnResponse->attributes` alongside any plaintext attributes. You can distinguish them by checking `$attribute->encrypted`.
+Encrypted attributes are decrypted transparently and merged into `$authnResponse->attributes` alongside any plaintext attributes. You can distinguish them by checking `$attribute->encrypted`: it is `true` for every attribute that came from an encrypted assertion. Since 6.0, a litesaml IdP encrypts the whole assertion, so all its attributes are reported as encrypted.
+
+A decrypted assertion goes through the same checks as a plain one (see [Authentication response](../authentication/authn-response#what-is-checked)). When the Response itself is not signed, the decrypted assertion must carry its own signature.
 
 ## Error handling
 

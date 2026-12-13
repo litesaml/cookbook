@@ -9,6 +9,10 @@ Signatures are verified inline, at the point of receiving a message. There is no
 
 All `handle*` methods accept a `ContextList`. Pass a `Validate` context built with the expected sender's descriptor, and the method verifies the signature and throws a `SamlException` if it is missing or invalid.
 
+Since 6.0, `Validate` is **required** to handle an `AuthnResponse`, a `LogoutRequest` or a `LogoutResponse`: without it, these methods throw. It stays optional for `handleAuthnRequest()`. Besides the signature, `Validate` also checks the message issuer, destination and, for an `AuthnResponse`, the assertions themselves (see [Authentication response](../authentication/authn-response#what-is-checked)).
+
+An `AuthnResponse` is accepted when either the Response is signed, or every assertion it contains is signed, including encrypted assertions once decrypted.
+
 ```php
 use Litesaml\Exceptions\SamlException;
 use Litesaml\Models\Messages\Context\ContextList;
@@ -55,6 +59,10 @@ $idp = new Idp(
     ),
 );
 ```
+
+## Mandatory validation in 6.0
+
+litesaml/saml `6.0` makes `Validate` mandatory for responses and logout messages, and checks the audience, destination, validity times, `InResponseTo` and replays of authentication responses. See [Upgrading to 6.0 from 5.x](../getting-started/upgrade-guide/6.0-from-5.x).
 
 ## Validation hardening in 5.0
 
