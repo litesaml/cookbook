@@ -87,7 +87,23 @@ $authnResponse = $spWrapper->handleAuthnResponse($request, new ContextList(
 ));
 ```
 
-Keep the ID of the request when you send it, see [Authentication request](./authn-request#matching-the-response-to-the-request). Leave `InResponseTo` out only on an endpoint that must accept unsolicited (IdP-initiated) responses.
+Keep the ID of the request when you send it, see [Authentication request](./authn-request#matching-the-response-to-the-request). `handleAuthnResponse()` requires either `InResponseTo` or `AllowUnsolicited`.
+
+### IdP-initiated SSO
+
+A response that answers no request (the user started from the IdP portal) is rejected by default, as it exposes the SP to login CSRF. To accept it, pass `AllowUnsolicited`, ideally with a `ReplayStore`:
+
+```php
+use Litesaml\Models\Messages\Context\AllowUnsolicited;
+
+$authnResponse = $spWrapper->handleAuthnResponse($request, new ContextList(
+    new Validate($idp),
+    new AllowUnsolicited(),
+    new ReplayStore($idStore),
+));
+```
+
+Combine it with `InResponseTo` on an endpoint that serves both flows. A response that answers a request this endpoint does not know is always rejected.
 
 ### Checking the status
 
@@ -145,7 +161,7 @@ The `AuthnResponse` object properties:
 | Signature | Neither the Response nor every assertion carries a valid signature from the `Validate` issuer. Responses where only the assertions are signed are accepted |
 | Issuer | The Response or an assertion `Issuer` is not the `Validate` entity ID |
 | Destination | The Response `Destination` is not your ACS URL |
-| InResponseTo | An `InResponseTo` context is given and the response answers another request, or no request |
+| InResponseTo | The response does not answer the request given in `InResponseTo`, or answers no request without `AllowUnsolicited` |
 | Subject confirmation | No bearer `SubjectConfirmationData` has your ACS URL as `Recipient` and a `NotOnOrAfter` in the future |
 | Conditions | No `Conditions`, outside `NotBefore`/`NotOnOrAfter`, no `AudienceRestriction`, or no audience with your entity ID |
 | Replay | A `ReplayStore` context is given and the assertion ID was already used |

@@ -121,4 +121,4 @@ if ($authnResponse->isSuccess()) {
 }
 ```
 
-`Validate` is required: the response is only returned once its signature, issuer, destination, audience and validity times have been checked. Add a `ReplayStore` context to also reject replayed assertions. See [Authentication response](../authentication/authn-response#what-is-checked).
+`Validate` is required, and so is `InResponseTo` (or `AllowUnsolicited` for IdP-initiated SSO): the response is only returned once its signature, issuer, destination, audience and validity times have been checked. Add a `ReplayStore` context to also reject replayed assertions. See [Authentication response](../authentication/authn-response#what-is-checked).
