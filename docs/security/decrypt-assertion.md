@@ -26,12 +26,19 @@ $sp = new Sp(
 );
 ```
 
+If the private key is protected by a passphrase, pass it to `PrivateKey` (since 6.2 for encryption keys, see [Generate a key pair](generate-key-pair.md#loading-the-key-pair)).
+
+Assertions encrypted with AES-GCM and AES-CBC are both accepted.
+
 ## Receiving the decrypted attributes
 
 No extra code is needed. Call `handleAuthnResponse()` as usual:
 
 ```php
-$authnResponse = $spWrapper->handleAuthnResponse($request, new ContextList(new Validate($idp)));
+$authnResponse = $spWrapper->handleAuthnResponse($request, new ContextList(
+    new Validate($idp),
+    new InResponseTo($session->get('saml_request_id')),
+));
 
 foreach ($authnResponse->attributes as $attribute) {
     echo $attribute->name;
@@ -54,7 +61,7 @@ No encryption certificate configured to decrypt assertion
 
 Make sure the SP's encryption certificate public key is published in the SP's metadata so the IdP can use it to encrypt. See [Encrypt assertion](encrypt-assertion) and [Generate metadata](../metadata/generate).
 
-If the key is configured but decryption itself fails — wrong key, corrupted ciphertext, or an unsupported key transport algorithm — `handleAuthnResponse()` throws a `SamlException` with the message:
+If the key is configured but decryption itself fails — wrong key or passphrase, corrupted ciphertext, or an unsupported key transport algorithm — `handleAuthnResponse()` throws a `SamlException` with the message:
 
 ```
 Failed to decrypt assertion: ...

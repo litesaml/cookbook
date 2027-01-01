@@ -16,7 +16,7 @@ The generated document includes:
 - The SP's `entityID`
 - The Assertion Consumer Service (ACS) endpoint with its binding
 - The Single Logout Service (SLO) endpoint with its binding, if `$sp->slo` is configured
-- The signing certificate (`USE_SIGNING`), if `$sp->signing` is configured
+- The signing certificates (`USE_SIGNING`): `$sp->signing`, then those of `$sp->additionalSigning`, if configured
 - The encryption certificate (`USE_ENCRYPTION`), if `$sp->encryption` is configured
 - One `<NameIDFormat>` element per entry in `$sp->nameIdFormats`, if any
 
@@ -63,7 +63,7 @@ The generated document includes:
 - The IdP's `entityID`
 - The Single Sign-On (SSO) endpoint with its binding
 - The Single Logout Service (SLO) endpoint with its binding, if `$idp->slo` is configured
-- The signing certificate (`USE_SIGNING`), if `$idp->signing` is configured
+- The signing certificates (`USE_SIGNING`): `$idp->signing`, then those of `$idp->additionalSigning`, if configured
 - One `<NameIDFormat>` element per entry in `$idp->nameIdFormats`, if any
 
 **Example output:**

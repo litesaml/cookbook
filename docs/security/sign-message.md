@@ -58,3 +58,26 @@ Internally, `MessageHandler::send()` checks whether the issuer's `signing` prope
 ## Publishing your certificate
 
 Include your signing certificate in your metadata so partners can verify your signatures. `generateMetadata()` does this automatically — see [Generate metadata](../metadata/generate).
+
+## Renew your signing certificate
+
+Your partners must know your new certificate before you sign with it. Since 6.2, `additionalSigning` lists other certificates to publish in your metadata, so that both are known during the change.
+
+**1. Announce the new certificate**, and keep signing with the current one:
+
+```php
+$sp = new Sp(
+    entityId: 'https://my-app.example.com',
+    acs: new Endpoint('https://my-app.example.com/saml/acs', BindingType::POST),
+    signing: $currentCertificate,       // Signs messages: needs its PrivateKey
+    additionalSigning: [
+        $newCertificate,                // Only published: a PublicKey is enough
+    ],
+);
+```
+
+**2. Once every partner has reloaded your metadata, swap them:** the new certificate in `signing`, the old one in `additionalSigning`.
+
+**3. Remove the old certificate** once no message signed with it is still in transit.
+
+`Idp` has the same `additionalSigning` property. Only `signing` is used to sign.

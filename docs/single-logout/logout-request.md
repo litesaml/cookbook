@@ -90,6 +90,8 @@ The returned `LogoutRequest` object:
 
 The signature is mandatory. The request `Issuer` must be the `Validate` entity ID, its `Destination` your SLO URL, and its `NotOnOrAfter`, when present, in the future.
 
+The request must identify the user with a `NameID`. `EncryptedID` and `BaseID` are not supported: since 6.2, such a request throws a `SamlException` instead of a PHP error.
+
 ```php
 use Litesaml\Exceptions\SamlException;
 use Litesaml\Models\Messages\Context\ContextList;

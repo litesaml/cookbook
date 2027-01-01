@@ -170,7 +170,10 @@ The `AuthnResponse` object properties:
 use Litesaml\Exceptions\SamlException;
 
 try {
-    $authnResponse = $spWrapper->handleAuthnResponse($request, new ContextList(new Validate($idp)));
+    $authnResponse = $spWrapper->handleAuthnResponse($request, new ContextList(
+        new Validate($idp),
+        new InResponseTo($session->get('saml_request_id')),
+    ));
 } catch (SamlException $e) {
     // Reject the login
 }
@@ -189,6 +192,7 @@ use Litesaml\Models\Messages\Context\ReplayStore;
 
 $authnResponse = $spWrapper->handleAuthnResponse($request, new ContextList(
     new Validate($idp),
+    new InResponseTo($session->get('saml_request_id')),
     new ReplayStore($idStore),
 ));
 ```
