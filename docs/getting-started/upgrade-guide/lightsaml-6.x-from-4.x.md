@@ -33,7 +33,7 @@ lightsaml 6.x requires phpseclib 3. If another package needs phpseclib 4 (for ex
 The latest 4.x and 5.x releases already contain the security checks of 6.x. Updating to them first separates two kinds of problems: messages from a partner that are now rejected, and code that must change.
 
 ```bash
-composer require "litesaml/lightsaml:^4.9"   # or ^5.2.5
+composer require "litesaml/lightsaml:^4.9"   # or ^5.2.6
 ```
 
 Then test a login and a logout with each of your partners. These messages are now rejected:
@@ -51,10 +51,8 @@ Assertions that you encrypt now use RSA-OAEP instead of RSA-1.5, so check that y
 lightsaml 6.x requires PHP 8.4. It depends on the PSR-7 and PSR-17 interfaces only, so you also need an implementation, such as `nyholm/psr7`:
 
 ```bash
-composer require "litesaml/lightsaml:^6.3.1" nyholm/psr7
+composer require "litesaml/lightsaml:^6.3.2" nyholm/psr7
 ```
-
-Do not use 6.3.0: its Packagist package is incorrect.
 
 If your application uses Symfony or Laravel, also install the bridge that converts requests and responses:
 
@@ -219,7 +217,7 @@ class SsoStateSessionStore implements SsoStateStoreInterface
 }
 ```
 
-They use the same session keys as in 4.x. Clear the existing sessions when you deploy: 6.x cannot read an `SsoState` that 4.x stored with a missing value, such as an empty `SessionIndex`.
+They use the same session keys as in 4.x, and lightsaml 6.3.2 and later can read the states that 4.x stored.
 
 ### Time provider
 
@@ -340,9 +338,5 @@ Some getters returned `null` when the value was missing. They now have a non-nul
 | `Attribute::getName()` | The name is not set |
 | `StatusCode::getValue()` | The value is not set |
 | `Organization` and `ContactPerson` getters | The matching element is missing |
-
-:::warning Known issue in 6.3.1 and earlier
-`SessionProcessor` throws a `TypeError` when the assertion has no `SessionIndex`, or when its `NameID` has no `Format`. Both are optional in SAML. If you use `SessionProcessor`, test a login with each of your identity providers.
-:::
 
 Static analysis with [PHPStan](https://phpstan.org) finds most of the type errors of steps 3 to 6 before you run the code.
