@@ -42,7 +42,7 @@ if ($entity instanceof Sp) {
 |---|---|
 | `entityId` | `<EntityDescriptor entityID="...">` |
 | `sso` | First `<SingleSignOnService>` in `<IDPSSODescriptor>` |
-| `slo` | First `<SingleLogoutService>` in `<IDPSSODescriptor>` |
+| `slo` | First `<SingleLogoutService>` with a Redirect or POST binding in `<IDPSSODescriptor>`, or `null` |
 | `signing` | First `<KeyDescriptor use="signing">` certificate |
 | `nameIdFormats` | All `<NameIDFormat>` elements in `<IDPSSODescriptor>` |
 
@@ -52,10 +52,12 @@ if ($entity instanceof Sp) {
 |---|---|
 | `entityId` | `<EntityDescriptor entityID="...">` |
 | `acs` | First `<AssertionConsumerService>` in `<SPSSODescriptor>` |
-| `slo` | First `<SingleLogoutService>` in `<SPSSODescriptor>` |
+| `slo` | First `<SingleLogoutService>` with a Redirect or POST binding in `<SPSSODescriptor>`, or `null` |
 | `signing` | First `<KeyDescriptor use="signing">` certificate |
 | `encryption` | First `<KeyDescriptor use="encryption">` certificate |
 | `nameIdFormats` | All `<NameIDFormat>` elements in `<SPSSODescriptor>` |
+
+Since 6.1, metadata without a `<SingleLogoutService>` is accepted, and logout endpoints with another binding, such as SOAP, are skipped. Check that `slo` is not `null` before starting a logout.
 
 ## Federation metadata (EntitiesDescriptor)
 
@@ -84,7 +86,8 @@ if ($result instanceof EntityList) {
 `MetadataParser::parse()` throws a `SamlException` when:
 
 - An `<EntityDescriptor>` contains neither an `<IDPSSODescriptor>` nor an `<SPSSODescriptor>`
-- A required endpoint (SSO, SLO, or ACS) is missing a location or binding
+- The SSO endpoint of an IdP, or the ACS endpoint of an SP, is missing, has no location or binding, or uses an unsupported binding
+- A `<SingleLogoutService>` has no location or binding
 
 ```php
 use Litesaml\Exceptions\SamlException;

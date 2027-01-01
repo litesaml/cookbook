@@ -7,7 +7,7 @@ A Service Provider (SP) delegates user authentication to an Identity Provider (I
 
 ## 1. Configure your SP descriptor
 
-The `Sp` class describes your SP: its entity ID, its Assertion Consumer Service (ACS) endpoint, its Single Logout (SLO) endpoint, and optionally its signing and encryption certificates.
+The `Sp` class describes your SP: its entity ID, its Assertion Consumer Service (ACS) endpoint, and optionally its Single Logout (SLO) endpoint and its signing and encryption certificates.
 
 ```php
 use Litesaml\Models\Descriptors\Certificate;
@@ -32,6 +32,8 @@ $sp = new Sp(
 
 The `signing` certificate is optional. When provided, all outgoing messages will be signed automatically. See [Sign message](../security/sign-message) for details.
 
+Since 6.1, `slo` is optional: leave it out if your application does not support [Single Logout](../single-logout/index.md).
+
 ## 2. Configure the IdP descriptor
 
 ```php
@@ -50,6 +52,8 @@ $idp = new Idp(
     ),
 );
 ```
+
+Leave out `slo` if the IdP does not support Single Logout.
 
 To build an `Idp` from a metadata XML document instead, see [Parse metadata](../metadata/parse.md).
 
