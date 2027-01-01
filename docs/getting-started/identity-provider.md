@@ -7,7 +7,7 @@ An Identity Provider (IdP) authenticates users on behalf of Service Providers. T
 
 ## 1. Configure your IdP descriptor
 
-The `Idp` class describes your IdP: its entity ID, its Single Sign-On (SSO) endpoint, its Single Logout (SLO) endpoint, and optionally its signing certificate.
+The `Idp` class describes your IdP: its entity ID, its Single Sign-On (SSO) endpoint, and optionally its Single Logout (SLO) endpoint and its signing certificate.
 
 ```php
 use Litesaml\Models\Descriptors\Certificate;
@@ -30,9 +30,11 @@ $idp = new Idp(
 
 When a `signing` certificate with a `PrivateKey` is provided, all outgoing responses are signed automatically.
 
+Since 6.1, `slo` is optional: leave it out if your IdP does not support [Single Logout](../single-logout/index.md).
+
 ## 2. Configure the SP descriptor
 
-You need an `Sp` descriptor for each Service Provider you trust. Build it from their metadata or manually.
+You need an `Sp` descriptor for each Service Provider you trust. Build it from their metadata or manually, without `slo` if the SP does not support Single Logout.
 
 ```php
 use Litesaml\Models\Descriptors\Certificate;
