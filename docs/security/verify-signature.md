@@ -16,6 +16,7 @@ An `AuthnResponse` is accepted when either the Response is signed, or every asse
 ```php
 use Litesaml\Exceptions\SamlException;
 use Litesaml\Models\Messages\Context\ContextList;
+use Litesaml\Models\Messages\Context\InResponseTo;
 use Litesaml\Models\Messages\Context\Validate;
 
 try {
@@ -23,6 +24,7 @@ try {
         $request,
         new ContextList(
             new Validate($idp), // Must have $idp->signing configured with the IdP's public certificate
+            new InResponseTo($session->get('saml_request_id')), // The RequestId of your AuthnRequest
         ),
     );
 } catch (SamlException $e) {
@@ -33,7 +35,7 @@ try {
 This pattern works for all handle methods on both wrappers:
 
 ```php
-$spWrapper->handleAuthnResponse($request, new ContextList(new Validate($idp)));
+$spWrapper->handleAuthnResponse($request, new ContextList(new Validate($idp), new InResponseTo($session->get('saml_request_id'))));
 $spWrapper->handleLogoutRequest($request, new ContextList(new Validate($idp)));
 $spWrapper->handleLogoutResponse($request, new ContextList(new Validate($idp)));
 
@@ -59,6 +61,24 @@ $idp = new Idp(
     ),
 );
 ```
+
+## Several signing certificates
+
+While it renews its certificate, a partner publishes the old and the new one. Since 6.2, [`MetadataParser::parse()`](../metadata/parse.md) keeps them all, and a message signed with any of them is accepted.
+
+If you build the descriptor yourself, list the other certificates in `additionalSigning`:
+
+```php
+$idp = new Idp(
+    ...,
+    signing: new Certificate(new PublicKey(file_get_contents('/path/to/idp-cert.pem'))),
+    additionalSigning: [
+        new Certificate(new PublicKey(file_get_contents('/path/to/idp-new-cert.pem'))),
+    ],
+);
+```
+
+Remove a certificate as soon as the partner no longer uses it: every certificate listed is trusted.
 
 ## Mandatory validation in 6.0
 

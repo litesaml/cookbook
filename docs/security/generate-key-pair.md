@@ -5,7 +5,7 @@ sidebar_position: 1
 
 SAML security features (signing and encryption) require a key pair: a certificate (public key) and a private key. The certificate is shared with your SAML partners and published in your metadata. The private key must remain secret.
 
-Certificates expire over time and must be renewed to keep signing and encryption working.
+Certificates expire over time and must be renewed to keep signing and encryption working. See [Renew your signing certificate](sign-message.md#renew-your-signing-certificate) to do it without interrupting logins.
 
 ## Generating a key pair with OpenSSL
 
@@ -47,6 +47,8 @@ $certificate = new Certificate(
     privateKey: new PrivateKey(file_get_contents('/path/to/saml.pem'), passphrase: 'secret'),
 );
 ```
+
+Protected keys work in both PEM formats, `ENCRYPTED PRIVATE KEY` and `RSA PRIVATE KEY`. Before 6.2, the passphrase was ignored for encryption keys, and protected `RSA PRIVATE KEY` files could not be loaded.
 
 Pass the `Certificate` as the `signing` or `encryption` property when building your `Sp` or `Idp` descriptor. See [Sign message](sign-message) and [Encrypt assertion](encrypt-assertion).
 
