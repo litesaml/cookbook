@@ -3,7 +3,7 @@ sidebar_position: 6
 title: Upgrading lightsaml to 6.x from 4.x
 ---
 
-This guide is for projects that use the low-level [`litesaml/lightsaml`](https://github.com/litesaml/lightsaml) package directly. If you use `litesaml/saml`, follow [Upgrading to 6.0 from 5.x](./6.0-from-5.x.md) instead. To leave the low-level API, see [Upgrade from lightsaml](./lightsaml.md).
+This guide is for projects that use the low-level [`litesaml/lightsaml`](https://github.com/litesaml/lightsaml) package directly. If you use `litesaml/saml`, follow [Upgrading to 7.0 from 6.x](./7.0-from-6.x.md) and the earlier guides instead. To leave the low-level API, see [Upgrade from lightsaml](./lightsaml.md).
 
 lightsaml 4.x reaches its end of life on **June 30, 2027**, and 5.x on **December 31, 2027**. You can go from 4.x to 6.x directly.
 

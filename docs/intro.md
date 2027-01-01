@@ -22,6 +22,18 @@ For PSR-7/17 support, install a compatible factory:
 composer require nyholm/psr7
 ```
 
+## Support lifecycle
+
+| Version | PHP | First release | Support | End of life |
+|---------|-----|---------------|---------|-------------|
+| 7.x | 8.4+ | January 2027 | Features, bug fixes and security fixes | Not planned |
+| 6.x | 8.4+ | December 2026 | Bug fixes and security fixes | June 30, 2027 |
+| 5.x and earlier | - | - | Unsupported | Ended |
+
+Fixes are only released on the latest version of each line. After its end of life, a line no longer receives any fix, including security fixes: [upgrade to 7.x](./getting-started/upgrade-guide/7.0-from-6.x.md) before that date.
+
+If you use `litesaml/lightsaml` directly, see [its own support lifecycle](https://github.com/litesaml/lightsaml#support-lifecycle).
+
 ## How it works
 
 The library is built around two wrapper classes that cover the two SAML roles:
